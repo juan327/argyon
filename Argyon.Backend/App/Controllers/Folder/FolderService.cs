@@ -139,7 +139,7 @@ public class FolderService : IFolderService
                 return response;
             }
 
-            var findFolder = await this.db.Notes.FirstOrDefaultAsync(f => f.Id == request.NoteId && f.IsFolder);
+            var findFolder = await this.db.Notes.FirstOrDefaultAsync(f => f.Id == request.NoteId && f.UserId == userId.Value && f.IsFolder);
             if (findFolder == null)
             {
                 response.StatusCode = HttpStatusCode.NotFound;
@@ -153,6 +153,26 @@ public class FolderService : IFolderService
                 response.StatusCode = HttpStatusCode.BadRequest;
                 response.Message = this.localizer["ParentFolderNotFound"];
                 return response;
+            }
+
+            // A folder cannot be moved into itself or into one of its own descendants (would create a cycle).
+            if (existParentNote != null)
+            {
+                var parentById = await this.db.Notes.AsNoTracking()
+                    .Where(n => n.UserId == userId.Value && n.IsFolder && n.ParentId != null)
+                    .ToDictionaryAsync(n => n.Id, n => n.ParentId!.Value);
+                var visited = new HashSet<Guid>();
+                Guid? cursor = existParentNote.Id;
+                while (cursor != null && visited.Add(cursor.Value))
+                {
+                    if (cursor.Value == findFolder.Id)
+                    {
+                        response.StatusCode = HttpStatusCode.BadRequest;
+                        response.Message = this.localizer["ParentFolderNotFound"];
+                        return response;
+                    }
+                    cursor = parentById.TryGetValue(cursor.Value, out var next) ? next : null;
+                }
             }
 
             var contentLimitError = await this.contentLimitService.ValidateContent(caller, request.Name, request.Description, request.Tags, dataCiphertext: null);

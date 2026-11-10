@@ -21,6 +21,24 @@ using Argyon.Backend.App.Shared.IServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Secrets must be provided per deployment (env vars / user secrets). The values committed in
+// appsettings.Development.json are public, so outside Development they are refused too.
+if (builder.Environment.IsDevelopment() == false)
+{
+    foreach (var secretKey in new[] { "Jwt:Password", "Jwt:Salt", "Totp:EncryptionPassword", "Totp:EncryptionSalt" })
+    {
+        var secretValue = builder.Configuration[secretKey];
+        if (string.IsNullOrWhiteSpace(secretValue) ||
+            secretValue.StartsWith("&EC4$a5Bz10@6P", StringComparison.Ordinal) ||
+            secretValue.StartsWith("5qN_hHtP!Fr00]", StringComparison.Ordinal) ||
+            secretValue.StartsWith("@t9Vb#3RmZq7!", StringComparison.Ordinal) ||
+            secretValue.StartsWith("Rk8+Nq2$Vb5!", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Configuration '{secretKey}' must be set to a private, non-default value (e.g. env var '{secretKey.Replace(":", "__")}').");
+        }
+    }
+}
+
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var corsSettings = builder.Configuration.GetSection("Cors");
 
@@ -107,18 +125,15 @@ if (Directory.Exists(attachmentsDirectory) == false)
     Directory.CreateDirectory(attachmentsDirectory);
 }
 
-// Fixed technical ceiling (not the owner-configurable per-role/per-user KB limit enforced by
-// ContentLimitService -- that one can change at runtime, this one can't: Kestrel only reads it
-// once at startup). Just wide enough that a legitimate upload up to that business limit is never
-// hard-rejected by Kestrel with a raw connection reset before AttachmentService gets a chance to
-// return a friendly, localized error instead.
+// Small global body limit (JSON endpoints, including anonymous ones and Note/Import). Only the
+// attachment upload raises it, via [AttachmentUploadSizeLimit] (up to Attachments:MaxUploadSizeMb).
 var maxAttachmentUploadSizeMb = builder.Configuration.GetSection("Attachments").GetValue<long?>("MaxUploadSizeMb") ?? 500;
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Limits.MaxRequestBodySize = (maxAttachmentUploadSizeMb * 1024 * 1024) + (1024 * 1024);
+    options.Limits.MaxRequestBodySize = 20 * 1024 * 1024;
 });
 // MVC's multipart form reader has its own, separate limit (default 128MB) that Kestrel's
-// MaxRequestBodySize above does not override.
+// MaxRequestBodySize does not override.
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = (maxAttachmentUploadSizeMb * 1024 * 1024) + (1024 * 1024);

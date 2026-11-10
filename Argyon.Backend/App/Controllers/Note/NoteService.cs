@@ -260,7 +260,7 @@ public class NoteService : INoteService
                 return response;
             }
 
-            var findNote = await this.db.Notes.FirstOrDefaultAsync(n => n.Id == request.NoteId);
+            var findNote = await this.db.Notes.FirstOrDefaultAsync(n => n.Id == request.NoteId && n.UserId == userId.Value && n.IsFolder == false);
             if (findNote == null)
             {
                 response.StatusCode = HttpStatusCode.NotFound;
@@ -423,12 +423,17 @@ public class NoteService : INoteService
             var childrenLookup = childrenByParent.ToLookup(n => n.ParentId, n => n.Id);
 
             var descendantIds = new List<Guid>();
+            var visitedIds = new HashSet<Guid> { findNote.Id };
             var pending = new Queue<Guid>();
             pending.Enqueue(findNote.Id);
             while (pending.Count > 0)
             {
                 foreach (var childId in childrenLookup[pending.Dequeue()])
                 {
+                    if (visitedIds.Add(childId) == false)
+                    {
+                        continue;
+                    }
                     descendantIds.Add(childId);
                     pending.Enqueue(childId);
                 }
@@ -513,6 +518,14 @@ public class NoteService : INoteService
                 {
                     result.FailedTempIds.Add(item.TempId ?? string.Empty);
                     continue;
+                }
+
+                var itemLimitError = await this.contentLimitService.ValidateContent(caller, item.Name, item.Description, item.Tags, item.IsFolder ? null : item.Data);
+                if (itemLimitError != null)
+                {
+                    response.StatusCode = HttpStatusCode.BadRequest;
+                    response.Message = itemLimitError;
+                    return response;
                 }
 
                 itemsByTempId[item.TempId] = item;

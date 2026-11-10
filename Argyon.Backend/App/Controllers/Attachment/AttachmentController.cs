@@ -26,6 +26,7 @@ public class AttachmentController : ControllerBase
     }
 
     [HttpPost]
+    [AttachmentUploadSizeLimit]
     public async Task<ActionResult> Create([FromForm] VMAttachment.VMCreate request)
     {
         var response = await this.thisService.Create(request, this.HttpContext);

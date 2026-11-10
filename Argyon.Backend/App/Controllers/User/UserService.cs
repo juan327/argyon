@@ -81,6 +81,27 @@ public class UserService: IUserService
             JwtEventsHandler.memoryCache.Remove(token);
         }
         await this.db.UserSessions.Where(us => us.UserId == userId).ExecuteDeleteAsync();
+        await this.db.RefreshTokens.Where(rt => rt.UserId == userId).ExecuteDeleteAsync();
+    }
+
+    // Revokes every session and refresh token of the user except the ones the caller is currently using
+    // (used after a password change so a stolen cookie pair stops working without logging the caller out).
+    private async Task RevokeOtherSessions(Guid userId, HttpContext httpContext)
+    {
+        httpContext.Request.Cookies.TryGetValue("access_token", out var currentAccessToken);
+        httpContext.Request.Cookies.TryGetValue("refresh_token", out var currentRefreshToken);
+        var currentRefreshHash = string.IsNullOrEmpty(currentRefreshToken) ? null : GenericService.HashToken(currentRefreshToken);
+
+        var otherTokens = await this.db.UserSessions.AsNoTracking()
+            .Where(us => us.UserId == userId && us.Token != currentAccessToken)
+            .Select(us => us.Token)
+            .ToListAsync();
+        foreach (var token in otherTokens)
+        {
+            JwtEventsHandler.memoryCache.Remove(token);
+        }
+        await this.db.UserSessions.Where(us => us.UserId == userId && us.Token != currentAccessToken).ExecuteDeleteAsync();
+        await this.db.RefreshTokens.Where(rt => rt.UserId == userId && rt.TokenHash != currentRefreshHash).ExecuteDeleteAsync();
     }
 
     public async Task<DTOGeneric.DTOResponseApi> Register(VMUser.VMRegister request, HttpContext httpContext)
@@ -109,9 +130,17 @@ public class UserService: IUserService
                 return response;
             }
 
+            var registerUsername = request.Username.ToLower().Trim();
+            if (await this.db.Users.AsNoTracking().AnyAsync(u => u.Username == registerUsername))
+            {
+                response.StatusCode = HttpStatusCode.BadRequest;
+                response.Message = this.localizer["UsernameAlreadyTaken"];
+                return response;
+            }
+
             var newUser = new EntityUser
             {
-                Username = request.Username.ToLower().Trim(),
+                Username = registerUsername,
                 AuthHash = this.passwordService.HashPassword(request.AuthHash), // Hash the client-derived AuthHash with Argon2id
                 Salt = request.Salt, // Salt used by the client to derive the KEK
                 KdfAlgorithm = request.KdfAlgorithm,
@@ -155,8 +184,20 @@ public class UserService: IUserService
 
             if (findUser == null)
             {
-                response.StatusCode = HttpStatusCode.BadRequest;
-                response.Message = this.localizer["InvalidCredentials"];
+                // Same shape as a real user (deterministic fake salt) so usernames can't be enumerated;
+                // the subsequent Login fails with the generic InvalidCredentials message.
+                var jwtSalt = this.configuration.GetSection("Jwt").GetValue<string>("Salt") ?? string.Empty;
+                var fakeSalt = System.Security.Cryptography.HMACSHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(jwtSalt), System.Text.Encoding.UTF8.GetBytes(normalizedUsername))[..16];
+                response.Data = new DTOUser.DTOPreloginInfo
+                {
+                    Salt = fakeSalt,
+                    KdfAlgorithm = "argon2id",
+                    KdfMemory = 64 * 1024,
+                    KdfIterations = 3,
+                    KdfParallelism = 1,
+                };
+                response.StatusCode = HttpStatusCode.OK;
                 return response;
             }
 
@@ -502,6 +543,7 @@ public class UserService: IUserService
             findUser.UpdatedAt = DateTime.UtcNow;
 
             await this.db.SaveChangesAsync();
+            await this.RevokeOtherSessions(findUser.Id, httpContext);
 
             response.StatusCode = HttpStatusCode.OK;
             response.Message = this.localizer["PasswordUpdated"];

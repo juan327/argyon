@@ -143,6 +143,14 @@ public class GenericService
             return (RefreshRotationResult.ReuseDetected, null);
         }
 
+        // Absolute cap on a rotation family so a stolen cookie pair can't be refreshed forever.
+        var absoluteDays = configuration.GetSection("Jwt").GetValue<double?>("RefreshTokenAbsoluteDays") ?? 30;
+        var familyStart = await db.RefreshTokens.Where(rt => rt.FamilyId == existing.FamilyId).MinAsync(rt => rt.CreatedAt);
+        if (familyStart.AddDays(absoluteDays) < DateTime.UtcNow)
+        {
+            return (RefreshRotationResult.Invalid, null);
+        }
+
         var expiryDays = configuration.GetSection("Jwt").GetValue<double?>("RefreshTokenExpiryDays") ?? 14;
         var newRawToken = GenerateOpaqueToken();
         var newEntity = new EntityRefreshToken

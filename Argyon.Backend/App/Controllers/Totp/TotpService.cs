@@ -456,7 +456,9 @@ public class TotpService : ITotpService
         var totp = new OtpNet.Totp(secretBytes, step: 30, mode: OtpHashMode.Sha1, totpSize: 6);
         var isValid = totp.VerifyTotp(code, out matchedStep, new VerificationWindow(previous: 1, future: 1));
 
-        if (isValid == false || userTotp.LastUsedTimeStep == matchedStep)
+        // Reject any step at or before the last accepted one (not only the exact same step), so an
+        // older code still inside the +-1 window can't be replayed.
+        if (isValid == false || matchedStep <= userTotp.LastUsedTimeStep)
         {
             userTotp.FailedAttempts++;
             if (userTotp.FailedAttempts >= MaxFailedAttempts)
@@ -503,6 +505,15 @@ public class TotpService : ITotpService
             if (this.passwordService.VerifyPassword(code, candidate.CodeHash))
             {
                 candidate.UsedAt = DateTime.UtcNow;
+
+                // The TOTP check that ran first counted as a failed attempt; a valid recovery code clears it.
+                var totpRecord = await this.db.UserTotps.FirstOrDefaultAsync(t => t.UserId == userId);
+                if (totpRecord != null)
+                {
+                    totpRecord.FailedAttempts = 0;
+                    totpRecord.LockedUntil = null;
+                    totpRecord.UpdatedAt = DateTime.UtcNow;
+                }
                 return true;
             }
         }

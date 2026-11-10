@@ -10,6 +10,7 @@ public class DataContext : DbContext
     {
         base.OnModelCreating(builder);
         builder.Entity<EntityUser>().HasKey(u => u.Id);
+        builder.Entity<EntityUser>().HasIndex(u => u.Username).IsUnique();
         builder.Entity<EntityUserSession>().HasKey(us => us.Token);
         builder.Entity<EntityRefreshToken>().HasKey(rt => rt.Id);
         builder.Entity<EntityRefreshToken>().HasIndex(rt => rt.TokenHash).IsUnique();
