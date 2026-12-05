@@ -15,14 +15,13 @@ import { AlertService } from 'src/app/shared/services/alert.service';
 import { DatabaseService } from 'src/app/shared/services/database.service';
 import { SystemSettingsService } from 'src/app/shared/services/systemSettings.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { JsonPipe } from '@angular/common';
 
 type Mode = 'login' | 'register';
 
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, InputTextComponent, InputPasswordComponent, ButtonComponent, CardModule, DividerModule, InputOtpModule, MessageModule, FormsModule, TranslatePipe, JsonPipe],
+  imports: [FormField, InputTextComponent, InputPasswordComponent, ButtonComponent, CardModule, DividerModule, InputOtpModule, MessageModule, FormsModule, TranslatePipe],
   templateUrl: './login.component.html'
 })
 

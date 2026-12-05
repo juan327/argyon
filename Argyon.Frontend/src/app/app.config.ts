@@ -8,9 +8,9 @@ import {
 import { provideRouter, withHashLocation } from '@angular/router';
 
 import { routes } from './app.routes';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
+import { AuraPreset } from './shared/theme/aura.preset';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { languageInterceptor } from './shared/interceptors/language.interceptor';
 import { authInterceptor } from './shared/interceptors/auth.interceptor';
@@ -25,7 +25,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withHashLocation()),
-    provideHttpClient(withInterceptors([languageInterceptor, authInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([languageInterceptor, authInterceptor])),
     provideTranslateService({
       fallbackLang: 'en',
       // useHttpBackend bypasses withInterceptors([languageInterceptor]): that interceptor
@@ -46,7 +46,7 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       ripple: true,
       theme: {
-        preset: Aura,
+        preset: AuraPreset,
         options: {
           prefix: 'p',
           darkModeSelector: 'system',

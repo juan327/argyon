@@ -26,14 +26,14 @@ A demo is available at [argyon.onrender.com](https://argyon.onrender.com). You c
 The project is made up of two parts:
 
 - **`Argyon.Backend/`** — .NET 10 API (ASP.NET Core Web API) that exposes authentication, note/folder management, attachments, 2FA (TOTP) and settings, and also serves the frontend's static files.
-- **`Argyon.Frontend/`** — Angular 21 SPA (standalone components, signals, PrimeNG + Tailwind) that implements all the encryption/decryption logic and consumes the API.
+- **`Argyon.Frontend/`** — Angular 22 SPA (standalone components, signals, PrimeNG + Tailwind) that implements all the encryption/decryption logic and consumes the API.
 
 ## Project goal
 
 Provide a private notebook where not even the server itself can read the stored content. This is achieved with a key hierarchy derived entirely on the client:
 
 1. **Vault Key (DEK)** — a random AES-256-GCM key that encrypts the actual content of notes. It is never sent in the clear to the server nor derived from the password.
-2. **KEK (Key-Encryption-Key)** — derived from the master password via Argon2id (in the browser, with `argon2-browser`). Only used to wrap/unwrap the Vault Key; it never leaves the client.
+2. **KEK (Key-Encryption-Key)** — derived from the master password via Argon2id (in the browser, with `hash-wasm`). Only used to wrap/unwrap the Vault Key; it never leaves the client.
 3. The server only stores: the Argon2id password hash, the salt and KDF params used for the KEK, and the wrapped Vault Key (encrypted with AES-GCM) along with its IV. With that information the client can re-derive the KEK and unwrap the Vault Key locally on every login.
 4. Each sensitive field of a note (name, description, tags, content) is encrypted independently with its own randomly generated IV, never reused across fields.
 5. Changing the master password only re-wraps the existing Vault Key with a new KEK; the encrypted content of notes is never re-encrypted.
@@ -55,7 +55,7 @@ Main features:
 ## Prerequisites
 
 - [.NET SDK 10](https://dotnet.microsoft.com/download)
-- [Node.js](https://nodejs.org/) (a version compatible with Angular 21) and [pnpm](https://pnpm.io/) (the frontend uses `pnpm@11.15.0` as its `packageManager`)
+- [Node.js](https://nodejs.org/) (`^22.22.3`, `^24.15` or `>=26`, as required by Angular 22) and [pnpm](https://pnpm.io/) (the frontend uses `pnpm@12.18.0` as its `packageManager`)
 
 ## Building and running in development
 
@@ -192,9 +192,9 @@ Functional configuration fields — **not secrets**; using an environment variab
 | [PrimeIcons](https://github.com/primefaces/primeicons) | Iconography | MIT |
 | [Tailwind CSS](https://tailwindcss.com/) | Styling utilities | MIT |
 | [@ngx-translate/core](https://github.com/ngx-translate/core) + [@ngx-translate/http-loader](https://github.com/ngx-translate/http-loader) | Internationalization (English/Spanish) | MIT |
-| [argon2-browser](https://github.com/antelle/argon2-browser) | Client-side KEK derivation (Argon2id) | MIT |
-| [qrcode](https://github.com/soldair/node-qrcode) | QR code generation for 2FA enrollment | MIT |
+| [hash-wasm](https://github.com/Daninet/hash-wasm) | Client-side KEK derivation (Argon2id) | MIT |
+| [uqr](https://github.com/unjs/uqr) | QR code generation for 2FA enrollment | MIT |
 | [RxJS](https://rxjs.dev/) | Reactive utilities | Apache-2.0 |
 | [temporal-polyfill](https://github.com/fullcalendar/temporal-polyfill) | Polyfill for the `Temporal` API | MIT |
 
-*Note: symmetric content encryption (AES-256-GCM) and client-side Argon2id hashing rely on the native `Web Crypto` APIs and `argon2-browser`; no additional cryptography library is included separately.*
+*Note: symmetric content encryption (AES-256-GCM) and client-side Argon2id hashing rely on the native `Web Crypto` APIs and `hash-wasm`; no additional cryptography library is included separately.*

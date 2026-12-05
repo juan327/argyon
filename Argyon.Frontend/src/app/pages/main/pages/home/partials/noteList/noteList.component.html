@@ -159,7 +159,7 @@
     </ng-template>
 
     <div class="flex flex-col gap-3">
-        <p>{{ 'noteList.confirmDeleteNoteMessage' | translate: { name: this.deleteConfirmNote()?.name } }}</p>
+        <p>{{ 'noteList.confirmDeleteNoteMessage' | translate: { name: $safeNavigationMigration(this.deleteConfirmNote()?.name) } }}</p>
         <component-input-password [(value)]="this.deleteConfirmPassword"
             [placeholder]="'settings.currentPasswordPlaceholder' | translate" [label]="'settings.currentPassword' | translate" />
     </div>

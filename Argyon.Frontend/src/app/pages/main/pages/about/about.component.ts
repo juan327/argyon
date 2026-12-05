@@ -40,8 +40,8 @@ export class AboutComponent {
     { name: 'PrimeIcons', url: 'https://github.com/primefaces/primeicons', license: 'MIT' },
     { name: 'Tailwind CSS', url: 'https://tailwindcss.com/', license: 'MIT' },
     { name: '@ngx-translate/core + http-loader', url: 'https://github.com/ngx-translate/core', license: 'MIT' },
-    { name: 'argon2-browser', url: 'https://github.com/antelle/argon2-browser', license: 'MIT' },
-    { name: 'qrcode', url: 'https://github.com/soldair/node-qrcode', license: 'MIT' },
+    { name: 'hash-wasm', url: 'https://github.com/Daninet/hash-wasm', license: 'MIT' },
+    { name: 'uqr', url: 'https://github.com/unjs/uqr', license: 'MIT' },
     { name: 'RxJS', url: 'https://rxjs.dev/', license: 'Apache-2.0' },
     { name: 'temporal-polyfill', url: 'https://github.com/fullcalendar/temporal-polyfill', license: 'MIT' },
   ];

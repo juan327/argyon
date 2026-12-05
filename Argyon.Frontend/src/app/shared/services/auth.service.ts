@@ -1,5 +1,4 @@
 import { computed, inject, Injectable, signal } from "@angular/core";
-import argon2 from "argon2-browser/dist/argon2-bundled.min.js";
 import { HttpService } from "./http.service";
 import { DTOGeneric, DTOUser } from "../dto";
 import { TranslateService } from "@ngx-translate/core";
@@ -101,19 +100,19 @@ export class AuthService {
   // Master Key: the raw Argon2id output. It must never be used directly to encrypt/authenticate
   // anything - it is only ever expanded via HKDF into purpose-specific keys (see DeriveAuthMaterial).
   private async deriveMasterKeyBytes(password: string, salt: Uint8Array, mem: number, time: number, parallelism: number): Promise<ArrayBuffer> {
-    const result = await argon2.hash({
-      pass: password,
-      salt: salt,
-      time: time,
-      mem: mem,
-      hashLen: KDF_HASH_LENGTH,
-      parallelism: parallelism,
-      type: argon2.ArgonType.Argon2id
+    const { Argon2idHash } = await import("./argon2");
+    const hash = await Argon2idHash({
+      password,
+      salt,
+      memory: mem,
+      iterations: time,
+      parallelism,
+      hashLength: KDF_HASH_LENGTH,
     });
 
-    // Copy into a fresh, exact-length buffer: result.hash may be a view into a larger
-    // wasm-owned buffer, and importKey("raw", ...) requires the byte length to match exactly.
-    return Uint8Array.from(result.hash as Uint8Array).buffer;
+    // Copy into a fresh, exact-length buffer: importKey("raw", ...) requires the byte length to
+    // match exactly.
+    return Uint8Array.from(hash).buffer;
   }
 
   // Expands the Master Key into an independent, fixed-purpose key via HKDF-SHA256, so the KEK
@@ -168,6 +167,11 @@ export class AuthService {
    * Prelogin and derives the AuthMaterial in one call.
    */
   public async DeriveAuthHashForUser(username: string, password: string): Promise<{ success: boolean, message: string, kek?: CryptoKey, authHash?: string, preloginInfo?: DTOUser.DTOPreloginInfo }> {
+    // hash-wasm rejects an empty password; no account can have one, so fail here.
+    if (password === '') {
+      return { success: false, message: this._translate.instant('auth.incorrectPassword') };
+    }
+
     const prelogin = await this.FetchPreloginParams(username);
     if (prelogin.success === false || prelogin.info === undefined) {
       return { message: prelogin.message, success: false };

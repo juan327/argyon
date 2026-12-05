@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { form, FormField, minLength, required, validate } from '@angular/forms/signals';
-import * as QRCode from 'qrcode';
+import { renderSVG } from 'uqr';
 import { SelectModule } from 'primeng/select';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
@@ -210,8 +210,13 @@ export class SettingsComponent {
     this.setupPassword.set('');
     this.setupCode.set('');
     this.setupSecret.set(result.secret!);
-    this.setupQrDataUrl.set(await QRCode.toDataURL(result.uri!));
+    this.setupQrDataUrl.set(this.toQrDataUrl(result.uri!));
     this.setupModalOpen.set(true);
+  }
+
+  private toQrDataUrl(uri: string): string {
+    const svg = renderSVG(uri, { ecc: 'M', border: 4, pixelSize: 4 });
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
   public async onGenerateQrCode() {
@@ -224,7 +229,7 @@ export class SettingsComponent {
     }
 
     this.setupSecret.set(result.secret!);
-    this.setupQrDataUrl.set(await QRCode.toDataURL(result.uri!));
+    this.setupQrDataUrl.set(this.toQrDataUrl(result.uri!));
   }
 
   public async onConfirmEnable() {

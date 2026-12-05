@@ -77,7 +77,7 @@
 @if (this.changeRoleModalOpen()) {
 <component-dialog (open)="this.changeRoleModalOpen.set($event)" [small]="true">
     <ng-template #header>
-        <h2>{{ 'users.changeRoleTitle' | translate: { username: this.changeRoleTarget()?.username } }}</h2>
+        <h2>{{ 'users.changeRoleTitle' | translate: { username: $safeNavigationMigration(this.changeRoleTarget()?.username) } }}</h2>
     </ng-template>
 
     <div class="form-content">
@@ -100,7 +100,7 @@
 @if (this.limitsModalOpen()) {
 <component-dialog (open)="this.limitsModalOpen.set($event)" [small]="true">
     <ng-template #header>
-        <h2>{{ 'users.limitsTitle' | translate: { username: this.limitsTarget()?.username } }}</h2>
+        <h2>{{ 'users.limitsTitle' | translate: { username: $safeNavigationMigration(this.limitsTarget()?.username) } }}</h2>
     </ng-template>
 
     <div class="form-content">
@@ -137,7 +137,7 @@
 @if (this.contentLimitsModalOpen()) {
 <component-dialog (open)="this.contentLimitsModalOpen.set($event)">
     <ng-template #header>
-        <h2>{{ 'users.contentLimitsTitle' | translate: { username: this.contentLimitsTarget()?.username } }}</h2>
+        <h2>{{ 'users.contentLimitsTitle' | translate: { username: $safeNavigationMigration(this.contentLimitsTarget()?.username) } }}</h2>
     </ng-template>
 
     <div class="form-content">
@@ -176,7 +176,7 @@
 @if (this.permissionsModalOpen()) {
 <component-dialog (open)="this.permissionsModalOpen.set($event)" [small]="true">
     <ng-template #header>
-        <h2>{{ 'users.permissionsTitle' | translate: { username: this.permissionsTarget()?.username } }}</h2>
+        <h2>{{ 'users.permissionsTitle' | translate: { username: $safeNavigationMigration(this.permissionsTarget()?.username) } }}</h2>
     </ng-template>
 
     <div class="form-content">

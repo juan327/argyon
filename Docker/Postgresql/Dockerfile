@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Multi-stage build for Argyon (backend .NET 10 + frontend Angular 21).
+# Multi-stage build for Argyon (backend .NET 10 + frontend Angular 22).
 # The frontend is compiled DIRECTLY into Argyon.Backend/wwwroot (see
 # "outputPath" in Argyon.Frontend/angular.json), and that already-built
 # wwwroot is automatically included in the backend's publish output as
@@ -18,7 +18,7 @@ FROM node:22-alpine AS frontend-build
 WORKDIR /src
 
 # Installs pnpm at the version pinned by the project (packageManager in package.json).
-RUN corepack enable && corepack prepare pnpm@11.15.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.18.0 --activate
 
 # Copies only the manifests first to take advantage of Docker's layer cache.
 COPY Argyon.Frontend/package.json Argyon.Frontend/pnpm-lock.yaml Argyon.Frontend/pnpm-workspace.yaml ./Argyon.Frontend/
@@ -56,7 +56,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
 # Must be kept in sync with <Version> in Argyon.Backend/Argyon.Backend.csproj.
-LABEL org.opencontainers.image.version="0.0.3"
+LABEL org.opencontainers.image.version="0.2.0"
 
 COPY --from=backend-build /app/publish .
 
