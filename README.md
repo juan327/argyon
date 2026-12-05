@@ -1,5 +1,10 @@
 # Argyon
 
+> [!IMPORTANT]
+> ### 📦 Archived branch — no longer updated
+>
+> You are viewing the `archive/angular-21` branch. It is kept for reference only and **will not receive any further updates**, including new features, bug fixes, or security patches. For the current version of the project, see the [`main` branch](https://github.com/juan327/argyon/tree/main).
+
 **Repository:** [github.com/juan327/argyon](https://github.com/juan327/argyon)
 
 Argyon is an end-to-end encrypted notes app (**zero-knowledge**): all note content is encrypted and decrypted on the client, and the server only ever stores and transports ciphertext. The user's master password and the vault's encryption key (Vault Key) never leave the browser.
